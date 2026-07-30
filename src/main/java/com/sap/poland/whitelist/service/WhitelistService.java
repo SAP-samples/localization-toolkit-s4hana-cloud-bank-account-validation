@@ -28,4 +28,19 @@ public interface WhitelistService {
      * @throws BadRequestException The request has an invalid format. 
      */
     String validate(String xmlRequest ) throws BadRequestException;
+
+    /**
+     * @return Generation date (yyyyMMdd) of the list currently held in memory, or null if none is loaded.
+     */
+    String loadedDate();
+
+    /**
+     * @return Today's key date (yyyyMMdd, Europe/Warsaw) that a current list must match.
+     */
+    String currentKeyDate();
+
+    /**
+     * @return true if a list is loaded and its generation date equals today's key date.
+     */
+    boolean isCurrent();
 }

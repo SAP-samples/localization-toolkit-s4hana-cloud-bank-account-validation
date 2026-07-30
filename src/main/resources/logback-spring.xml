@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logging configuration. Loaded by Spring Boot (logback-spring.xml is Spring-aware);
+  plain JUnit tests do not load it, so they keep the logback default.
+
+  - default / local runs: human-readable console output (Spring Boot default pattern).
+  - 'cloud' profile (set SPRING_PROFILES_ACTIVE=cloud on Cloud Foundry): one JSON event
+    per log line via cf-java-logging-support, so stack traces stay a single searchable
+    event in Kibana / SAP Cloud Logging.
+-->
+<configuration>
+
+    <springProfile name="!cloud">
+        <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+        <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+
+    <springProfile name="cloud">
+        <appender name="STDOUT-JSON" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder class="com.sap.hcp.cf.logback.encoder.JsonEncoder"/>
+        </appender>
+        <root level="INFO">
+            <appender-ref ref="STDOUT-JSON"/>
+        </root>
+    </springProfile>
+
+</configuration>
