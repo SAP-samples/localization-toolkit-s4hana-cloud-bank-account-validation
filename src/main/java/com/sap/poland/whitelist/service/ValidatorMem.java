@@ -1,16 +1,23 @@
 package com.sap.poland.whitelist.service;
 
 import org.apache.commons.codec.binary.Hex;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
 
 class ValidatorMem implements Validator {
-    
+
     private static final char MASK_PLACEHOLDER_TO_REPLACE = 'Y';
+    /**
+     * Validation traces contain tax numbers and bank account numbers, so they are logged
+     * on the debug level only and stay off in a productive landscape.
+     */
+    private static final Logger logger = LoggerFactory.getLogger(ValidatorMem.class);
     private final Whitelist _whitelist;
-    
+
 
     ValidatorMem(Whitelist whitelist) {
         _whitelist = whitelist;
@@ -30,22 +37,14 @@ class ValidatorMem implements Validator {
         int result = isWhitelisted(hash);
         if(result != RESULT_NOT_FOUND) {
             dbMeter.stop();
-            java.util.logging.Logger.getLogger(getClass().getName()).log(java.util.logging.Level.SEVERE, System.currentTimeMillis() + ", found unmasked, db: " + dbMeter.report());
+            logger.atDebug().log("Found unmasked, db: {}", dbMeter.report());
             return result;
         } else {
-            String msg = 
-                    "TaxNo: " + taxNumber + 
-                    ", BA: " + bankAccount + 
-                    ", date: " + date +
-                    ", cycles: " + hashCycles +
-                    ", Unmasked hash: " + hash;
-            java.util.logging.Logger.getLogger(getClass().getName()).log(java.util.logging.Level.SEVERE, msg);
+            logger.atDebug().log("Not found unmasked, date: {}, cycles: {}", date, hashCycles);
         }
         dbMeter.stop();
-        
-        
-        
-        java.util.logging.Logger.getLogger(getClass().getName()).log(java.util.logging.Level.SEVERE, System.currentTimeMillis() + ", Masking ");
+
+        logger.atDebug().log("Masking");
         for(String mask : _whitelist.masks) {
             hashMeter.start();
             String maskedAccount = mask(mask, bankAccount);
@@ -56,23 +55,16 @@ class ValidatorMem implements Validator {
                 result = isWhitelisted(hash);
                 if(result != RESULT_NOT_FOUND ) {
                     dbMeter.stop();
-                    java.util.logging.Logger.getLogger(getClass().getName()).log(java.util.logging.Level.SEVERE, System.currentTimeMillis() + ", found masked, db: " + dbMeter.report());
-                    return RESULT_VIRTUAL; 
+                    logger.atDebug().log("Found masked, db: {}", dbMeter.report());
+                    return RESULT_VIRTUAL;
                 } else {
-                    String msg = 
-                    " Not found, TaxNo: " + taxNumber + 
-                    ", BA: " + bankAccount + 
-                    ", date: " + date +
-                    ", mask: " + mask +
-                    ", masked: " + maskedAccount +
-                    ", Masked hash: " + hash;
-                    java.util.logging.Logger.getLogger(getClass().getName()).log(java.util.logging.Level.SEVERE, msg);
+                    logger.atDebug().log("Not found masked, date: {}, mask: {}", date, mask);
                 }
                 dbMeter.stop();
             }
         }
-        
-        java.util.logging.Logger.getLogger(getClass().getName()).log(java.util.logging.Level.SEVERE, System.currentTimeMillis() + ", Not found, db: " + dbMeter.report());
+
+        logger.atDebug().log("Not found, db: {}", dbMeter.report());
         return RESULT_NOT_FOUND; //Not Valid;
     }
     
@@ -149,19 +141,20 @@ class ValidatorMem implements Validator {
             if(index >= 0) {
                 return RESULT_ACTIVE;
             }
-            String msg = "Index active: " + index;
-            java.util.logging.Logger.getLogger(getClass().getName()).log(java.util.logging.Level.SEVERE, msg);
-            
+            logger.atDebug().log("Index active: {}", index);
+
             index = Arrays.binarySearch(_whitelist.excemptedTaxpayers, hashed);
-            msg = "Index Exempted: " + index;
-            java.util.logging.Logger.getLogger(getClass().getName()).log(java.util.logging.Level.SEVERE, msg);
-            
+            logger.atDebug().log("Index exempted: {}", index);
+
             if( index >= 0 ) {
                 return RESULT_EXEMPTED;
             } else {
                return RESULT_NOT_FOUND; 
             }
         } catch (RuntimeException ex) {
+            // A lookup failure must not be silently reported as "not whitelisted";
+            // record it so the swallowed error is diagnosable.
+            logger.warn("Whitelist lookup failed unexpectedly; treating as not found.", ex);
             return RESULT_NOT_FOUND;
         }
     }
