@@ -2,22 +2,20 @@ package com.sap.poland.whitelist.service;
 
 import com.sap.poland.whitelist.controllers.BadRequestException;
 import com.sap.poland.whitelist.controllers.NotFoundException;
-import jakarta.inject.Inject;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.ComponentScan;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 @Service
 public class WhitelistServiceImpl implements WhitelistService {
+
+    private static final Logger logger = LoggerFactory.getLogger(WhitelistServiceImpl.class);
 
     private Whitelist _whitelist;
     private static final String REQUEST_ELEMENT = "Req";
@@ -36,6 +34,12 @@ public class WhitelistServiceImpl implements WhitelistService {
     private static final String TYPE_VIRTUAL = "Virtual";
     private static final String RESULT_VALID = "1";
     private static final String RESULT_INVALID = "0";
+    /**
+     * Upper bound on the number of validation requests handled in a single call. Each
+     * request runs SHA-512 for the configured number of cycles, once per bank account
+     * mask on a miss, so an unbounded batch is a CPU amplification vector (CWE-400).
+     */
+    private static final int MAX_REQUEST_COUNT = 50_000;
     private final WhitelistProcessor _whitelistProcessor;
 
     @Autowired
@@ -57,7 +61,7 @@ public class WhitelistServiceImpl implements WhitelistService {
             System.gc();
             return "OK";
         } catch (Exception ex) {
-            Logger.getLogger(WhitelistServiceImpl.class.getName()).log(Level.SEVERE, null, ex);
+            logger.error("Download of the list of VAT payers failed.", ex);
             return ex.getMessage();
         }
     }
@@ -87,6 +91,9 @@ public class WhitelistServiceImpl implements WhitelistService {
             }
             
             List<Element> requests = XMLUtils.getChildElements(sourceRoot, REQUEST_ELEMENT);
+            if (requests.size() > MAX_REQUEST_COUNT) {
+                throw new BadRequestException("Too many validation requests in a single call.");
+            }
             for (Element request : requests) {
                 String bankAccount = XMLUtils.getValueOfFirstChild(request, BANK_ACC_ELEMENT);
                 String taxNo = XMLUtils.getValueOfFirstChild(request, TAX_NO_ELEMENT);

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <!--
+      Suppress reviewed false positives / not-applicable findings for the
+      OWASP Dependency-Check profile (mvn -Psecurity-scan).
+      Every <suppress> block carries a note explaining why it is not applicable.
+    -->
+
+    <!--
+      tomcat-embed-core is a 'provided' dependency: it is NOT packaged into the
+      deployed WAR. On SAP BTP the servlet container (Tomcat) is supplied by the
+      sap_java_buildpack_jakarta buildpack, which SAP patches independently. The
+      runtime exposure of these Tomcat CVEs therefore depends on the buildpack's
+      Tomcat version, not on this build artifact. These specific Critical/High
+      entries are suppressed so the CI gate (failBuildOnCVSS=7) reflects the
+      shipped artifact; the buildpack Tomcat level is tracked separately (see
+      SECURITY.md). New tomcat-embed-core CVEs still surface for review.
+    -->
+    <suppress>
+        <notes><![CDATA[
+            The tomcat-embed-* jars are provided scope, not shipped in the WAR; runtime
+            Tomcat is supplied and patched by the SAP buildpack. Tracked via SECURITY.md.
+            These Apache Tomcat CVEs are mapped by the scanner to several tomcat-embed-*
+            artifacts (core, websocket, ...), so the suppression covers all of them.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.tomcat\.embed/tomcat-embed-.*@.*$</packageUrl>
+        <cve>CVE-2026-59084</cve>
+        <cve>CVE-2026-59083</cve>
+        <cve>CVE-2026-55276</cve>
+        <cve>CVE-2026-53434</cve>
+        <cve>CVE-2026-53404</cve>
+    </suppress>
+
+    <!--
+      Example (kept for reference): the xz backdoor CVE-2024-3094 was in the native
+      liblzma/xz-utils C library, not the pure-Java org.tukaani:xz. Uncomment if the
+      scanner ever maps it to the Java artifact.
+
+    <suppress>
+        <notes><![CDATA[
+            CVE-2024-3094 affected the native xz-utils/liblzma C library, not the
+            pure-Java org.tukaani:xz. Not applicable.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.tukaani/xz@.*$</packageUrl>
+        <cve>CVE-2024-3094</cve>
+    </suppress>
+    -->
+</suppressions>

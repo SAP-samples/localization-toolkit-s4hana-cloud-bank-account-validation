@@ -1,0 +1,20 @@
+{
+  "xsappname": "plwl",
+  "tenant-mode": "dedicated",
+  "description": "Security descriptor for the Poland VAT payer validation service (finding #4).",
+  "scopes": [
+    {
+      "name": "$XSAPPNAME.Validate",
+      "description": "Call the /validate and /download endpoints"
+    }
+  ],
+  "role-templates": [
+    {
+      "name": "WhitelistConsumer",
+      "description": "Consume the VAT payer validation service",
+      "scope-references": [
+        "$XSAPPNAME.Validate"
+      ]
+    }
+  ]
+}
