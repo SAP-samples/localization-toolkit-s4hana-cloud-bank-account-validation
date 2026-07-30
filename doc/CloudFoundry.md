@@ -101,6 +101,7 @@ tax/account numbers, but they are noise in production).
 > served the request. With more than one instance, other instances still report
 > "data not downloaded". Keep a single instance, or add a shared trigger/store before
 > scaling out.
+<<<<<<< HEAD
 
 ## 7. Health endpoint
 
@@ -130,3 +131,5 @@ health-check on the default (port)** so this does not trigger restarts:
 
 Use `/actuator/health` for monitoring/dashboards and, per environment, to confirm each
 instance has today's list.
+=======
+>>>>>>> 0f246ed44ff928225bdc69bf4d28dd0d725a6f20
