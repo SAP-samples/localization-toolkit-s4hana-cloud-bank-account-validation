@@ -17,6 +17,6 @@ public class ProcessingFailedException extends RuntimeException {
     
     @Override
     public String getMessage() {
-        return "<Error>" + super.getMessage() + "</Error>";
+        return ErrorXml.wrap(super.getMessage());
     }
 }

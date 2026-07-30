@@ -7,6 +7,7 @@ import org.w3c.dom.Node;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 
+import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
@@ -114,6 +115,16 @@ class XMLUtils {
     private static DocumentBuilder newDocumentBuilder() throws XMLException {
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            // Harden against XXE (CWE-611) and entity expansion / billion laughs (CWE-776).
+            // The request XML is fully controlled by the caller, so DTDs and external
+            // entities must never be processed.
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+            factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+            factory.setXIncludeAware(false);
+            factory.setExpandEntityReferences(false);
             return factory.newDocumentBuilder();
         } catch (ParserConfigurationException e) {
             throw new XMLException(e);
@@ -207,7 +218,11 @@ class XMLUtils {
             DOMSource domSource = new DOMSource(doc);
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             StreamResult target = new StreamResult(baos);
-            Transformer transformer = TransformerFactory.newInstance().newTransformer();
+            TransformerFactory transformerFactory = TransformerFactory.newInstance();
+            // Defense in depth: forbid external access during the transformation.
+            transformerFactory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+            transformerFactory.setAttribute(XMLConstants.ACCESS_EXTERNAL_STYLESHEET, "");
+            Transformer transformer = transformerFactory.newTransformer();
             transformer.setOutputProperty(OutputKeys.INDENT, "yes");
             transformer.setOutputProperty("{http://xml.apache.org/xslt}indent-amount", "2");
             transformer.transform(domSource, target);
