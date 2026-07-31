@@ -106,15 +106,12 @@
             <scope>provided</scope>
         </dependency>
 
-<<<<<<< HEAD
         <!-- Actuator: /actuator/health, incl. a custom indicator for list-of-VAT-payers freshness. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
-=======
->>>>>>> 0f246ed44ff928225bdc69bf4d28dd0d725a6f20
         <!--
           Finding #4: authentication of the /validate and /download endpoints via
           XSUAA (OAuth2 resource server). Draft for review - deploying with this
