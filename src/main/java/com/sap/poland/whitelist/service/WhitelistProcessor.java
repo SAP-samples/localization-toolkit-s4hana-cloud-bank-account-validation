@@ -8,7 +8,6 @@ import com.sap.poland.whitelist.controllers.NotFoundException;
 import com.sap.poland.whitelist.controllers.ProcessingFailedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
 import java.io.BufferedInputStream;
@@ -41,7 +40,7 @@ public class WhitelistProcessor {
         String jsonName = keyDate + JSON_SUFFIX;
         String sha512File = jsonName + SHA512_SUFFIX;
 
-        logger.atTrace().log("Download for " + keyDate + " started.");
+        logger.atTrace().log("Download for {} started.", keyDate);
         try {
             // Download
             byte[] zippedData = download(zipName);
@@ -71,10 +70,10 @@ public class WhitelistProcessor {
             if(checkSumComponents.length > 0){
                 whitelist.setCheckSum(checkSumComponents[0], SHA512);
             } else {
-                logger.atInfo().log("Download for " + keyDate + " started.");
+                logger.atWarn().log("Checksum file {} is empty, the checksum will not be reported.", sha512File);
             }
 
-            logger.atTrace().log("Download for " + keyDate + " finished.");
+            logger.atTrace().log("Download for {} finished.", keyDate);
          
             return whitelist;
         } catch (IOException ioEx) {

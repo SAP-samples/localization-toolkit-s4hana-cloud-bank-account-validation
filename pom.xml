@@ -5,7 +5,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.0</version>
+        <version>3.5.16</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>com.sap</groupId>
@@ -23,10 +23,13 @@
     </scm>
     <properties>
         <java.version>17</java.version>
-        <jackson-core.version>2.18.0</jackson-core.version>
-        <commons.compress.version>1.27.0</commons.compress.version>
+        <commons.compress.version>1.27.1</commons.compress.version>
         <xz.version>1.10</xz.version>
         <jakarta.inject.version>2.0.1</jakarta.inject.version>
+        <sap.cloud.security.version>3.5.3</sap.cloud.security.version>
+        <!-- Override the Spring Boot BOM-managed Log4j to patch CVE-2026-34479 (log4j-api). -->
+        <log4j2.version>2.26.1</log4j2.version>
+        <cf.logging.version>3.8.6</cf.logging.version>
     </properties>
     <dependencies>
 
@@ -54,21 +57,19 @@
             <scope>provided</scope>
         </dependency>
 
+        <!-- Jackson versions are managed by the Spring Boot BOM to keep all modules aligned. -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-core</artifactId>
-            <version>${jackson-core.version}</version>
         </dependency>
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-annotations</artifactId>
-            <version>${jackson-core.version}</version>
         </dependency>
 
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
-            <version>${jackson-core.version}</version>
         </dependency>
 
         <dependency>
@@ -104,6 +105,44 @@
             <artifactId>spring-boot-starter-tomcat</artifactId>
             <scope>provided</scope>
         </dependency>
+
+        <!-- Actuator: /actuator/health, incl. a custom indicator for list-of-VAT-payers freshness. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <!--
+          Finding #4: authentication of the /validate and /download endpoints via
+          XSUAA (OAuth2 resource server). Draft for review - deploying with this
+          dependency requires a bound xsuaa service instance (see xs-security.json
+          and the manifest) and the OVF client sending a bearer token.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.sap.cloud.security</groupId>
+            <artifactId>resourceserver-security-spring-boot-starter</artifactId>
+            <version>${sap.cloud.security.version}</version>
+        </dependency>
+
+        <!--
+          JSON application logging for Cloud Foundry. Active only under the 'cloud'
+          Spring profile (see logback-spring.xml), so local runs stay human-readable.
+          Emits one JSON event per log line so multi-line stack traces are not split
+          by the platform log aggregator and are searchable in Kibana / SAP Cloud Logging.
+        -->
+        <dependency>
+            <groupId>com.sap.hcp.cf.logging</groupId>
+            <artifactId>cf-java-logging-support-logback</artifactId>
+            <version>${cf.logging.version}</version>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
@@ -119,5 +158,53 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!--
+          Software composition analysis (OWASP Dependency-Check).
+          Off by default; enable explicitly, e.g. in CI:
+
+            mvn -Psecurity-scan verify -DnvdApiKey=$NVD_API_KEY
+
+          An NVD API key is strongly recommended (https://nvd.nist.gov/developers/request-an-api-key)
+          otherwise the initial database download takes hours and is heavily rate-limited.
+          The build fails when a dependency has a vulnerability of CVSS >= 7 (High/Critical);
+          adjust failBuildOnCVSS or add suppressions in dependency-check-suppressions.xml.
+        -->
+        <profile>
+            <id>security-scan</id>
+            <properties>
+                <dependency-check-maven.version>12.2.2</dependency-check-maven.version>
+                <nvdApiKey/>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.owasp</groupId>
+                        <artifactId>dependency-check-maven</artifactId>
+                        <version>${dependency-check-maven.version}</version>
+                        <configuration>
+                            <nvdApiKey>${nvdApiKey}</nvdApiKey>
+                            <failBuildOnCVSS>7</failBuildOnCVSS>
+                            <formats>
+                                <format>HTML</format>
+                                <format>JSON</format>
+                            </formats>
+                            <suppressionFiles>
+                                <suppressionFile>dependency-check-suppressions.xml</suppressionFile>
+                            </suppressionFiles>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <goals>
+                                    <goal>check</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 
 </project>

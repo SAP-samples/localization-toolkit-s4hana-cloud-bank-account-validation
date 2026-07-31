@@ -7,11 +7,16 @@ applications:
   path: target/whitelist-0.0.1-SNAPSHOT.war
   buildpack: sap_java_buildpack_jakarta
   timeout: 500
-  # If logging is desired, provide name of the logging service
-  # and uncomment the next 2 lines
-  #  services:
+  services:
+  # Finding #4: xsuaa instance created from xs-security.json, protects the endpoints.
+  #   cf create-service xsuaa application plwl-xsuaa -c xs-security.json
+    - plwl-xsuaa
+  # If logging is desired, add the name of the logging service instance below.
   #    - <your_logging_service_instance_name>
   env:
-# Check that used memory fits your organization quota  
-    JBP_CONFIG_JAVA_OPTS:'[from_environment: false, java_opts:"-Xmx4000k -Xms3000k"]'
-    JAVA_OPTS: "-Xmx4000m -Xss3000m"
+# Check that used memory fits your organization quota.
+# The heap has to stay below the 'memory' value above, the rest of the container
+# is needed for metaspace, thread stacks and native memory.
+    JBP_CONFIG_JAVA_OPTS: '[from_environment: false, java_opts: "-Xmx3g -Xms3g"]'
+# Enables JSON logging (logback-spring.xml) for Kibana / SAP Cloud Logging.
+    SPRING_PROFILES_ACTIVE: cloud
