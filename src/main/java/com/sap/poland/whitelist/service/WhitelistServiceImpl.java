@@ -13,6 +13,7 @@ import org.w3c.dom.Element;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -20,6 +21,7 @@ import java.util.logging.Logger;
 public class WhitelistServiceImpl implements WhitelistService {
 
     private Whitelist _whitelist;
+    private final AtomicBoolean _downloading = new AtomicBoolean(false);
     private static final String REQUEST_ELEMENT = "Req";
     private static final String RESULT_ELEMENT = "Res";
     private static final String BANK_ACC_ELEMENT = "BA";
@@ -45,12 +47,15 @@ public class WhitelistServiceImpl implements WhitelistService {
     
     @Override
     public String downloadWhitelist() {
+        if (!_downloading.compareAndSet(false, true)) {
+            return "Download in progress";
+        }
         try {
             String dateNow = KeyDate.now().yyyyMMdd();
             if (_whitelist != null && _whitelist.getDate().equals(dateNow)) {
                 return "OK";
             }
-            _whitelist = null; 
+            _whitelist = null;
             System.gc();
             Whitelist list = _whitelistProcessor.downloadAndProcess(dateNow);
             _whitelist = list;
@@ -59,6 +64,8 @@ public class WhitelistServiceImpl implements WhitelistService {
         } catch (Exception ex) {
             Logger.getLogger(WhitelistServiceImpl.class.getName()).log(Level.SEVERE, null, ex);
             return ex.getMessage();
+        } finally {
+            _downloading.set(false);
         }
     }
     
