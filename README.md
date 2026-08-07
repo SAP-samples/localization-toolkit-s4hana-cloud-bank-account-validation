@@ -35,9 +35,9 @@ You can also use standard tools to build the application. The list of tools and 
     
 ## Consumption of the end points
 After the application has been deployed and run, navigate to the application in your space and you will see the application routes in the URL form. This route will be further referred to as **APP_ROUTE**.
-The application has two exposed endpoints, which are expected to be consumed in a client application.  
+The application has four exposed endpoints, which are expected to be consumed in a client application.  
 * **APP_ROUTE/download**
-This endpoint can be called (via HTTP GET) to download the List of VAT payers data for current date.  Given the List of VAT payers archive is approximately 200 MB, you should define an appropriate timeout value (minimum 3 minutes) to prevent timeout during downloading. 
+* This endpoint can be called (via HTTP GET) to download the List of VAT payers data for current date.  Given the List of VAT payers archive is approximately 200 MB, you should define an appropriate timeout value (minimum 3 minutes) to prevent timeout during downloading.
 * **APP_ROUTE/validate**
 This endpoint can be called (via HTTP GET) to validate the tax number/bank account pairs. The format of the HTTP is described in the Request.xsd and Response.xsd in the APP_HOME directory.  Processing error responses are described in the Error.xsd, for example 'List of VAT payers data not available'.
 
