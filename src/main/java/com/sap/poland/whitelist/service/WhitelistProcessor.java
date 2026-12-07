@@ -3,14 +3,6 @@ package com.sap.poland.whitelist.service;
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import com.fasterxml.jackson.annotation.PropertyAccessor;
 import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.sap.poland.whitelist.controllers.NotFoundException;
-import com.sap.poland.whitelist.controllers.ProcessingFailedException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Service;
-
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -18,9 +10,15 @@ import java.io.InputStream;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLConnection;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sap.poland.whitelist.controllers.NotFoundException;
+import com.sap.poland.whitelist.controllers.ProcessingFailedException;
 import java.nio.charset.StandardCharsets;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
-@Service
+@Component
 public class WhitelistProcessor {
     private static final String URL_PREFIX = "https://plikplaski.mf.gov.pl/pliki/";
     private final int TIMEOUT_SEC = 10 * 60;  // 10 mins 
@@ -28,8 +26,8 @@ public class WhitelistProcessor {
     private static final String JSON_SUFFIX = ".json";
     private static final String SHA512_SUFFIX = ".sha512sum";
     private static final String SHA512 = "SHA512";
-    private static final Logger logger = LoggerFactory.getLogger(WhitelistProcessor.class);
-    
+    private static final org.slf4j.Logger logger = LoggerFactory.getLogger(WhitelistProcessor.class);
+
     /**
      * Download and parse the Whitelist data. 
      * @param keyDate Date of the whitelist (yyyyMMdd format)
@@ -78,9 +76,13 @@ public class WhitelistProcessor {
          
             return whitelist;
         } catch (IOException ioEx) {
+            logger.atTrace().log("ERROR: " + ioEx.getMessage());
             throw new NotFoundException(ioEx.getMessage());
         } catch (Exception ex) {
+            logger.atTrace().log("ERROR" + ex.getMessage() );
             throw new ProcessingFailedException(ex);
+        } finally{
+            logger.atTrace().log("Download finished at: " + java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")));
         }
     }
     
