@@ -13,7 +13,7 @@
 ## What the described script does
 The script contains the following commands which can also be executed manually, if needed.
 * `mvn clean install` will compile the source code into a deploayble artifact. 
-* `cf api https://api.cf.sap.hana.ondemand.com` will tell the BAS to communicate with the the SAP BTP Cloud Foundry API endpoint.
+  * `cf api https://api.cf.sap.hana.ondemand.com` will tell the BAS to communicate with the SAP BTP Cloud Foundry API endpoint. There are several API endpoints depending on your datacenter. You can find correct API endpoint in the cockpit of your BTP account.  
 * `cf login` will login you into the BTP. You will be prompted for user name and password. If you have an access to multiple BTP subaccounts/spaces, you will be also promted to select one. 
 * `cf push -f src/manifest_bas.yml` will deploy the application to the space selected in the previous step and start the application. If you receive an error about unsufficient memory, you might need to delete the old instance of this application first. For the deployment, the `manifest_bas.yml` will be used which already contains necessary settings. 
 
