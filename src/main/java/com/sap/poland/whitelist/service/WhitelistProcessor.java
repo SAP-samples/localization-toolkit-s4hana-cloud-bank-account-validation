@@ -22,7 +22,7 @@ import java.nio.charset.StandardCharsets;
 
 @Service
 public class WhitelistProcessor {
-    private static final String URL_PREFIX = "https://plikplaski.mf.gov.pl/pliki/";
+    private static final String URL_PREFIX = "https://wykazpodatnikowvat.mf.gov.pl/plikplaski/";
     private final int TIMEOUT_SEC = 10 * 60;  // 10 mins 
     private static final String SEVENZIP_SUFFIX = ".7z";
     private static final String JSON_SUFFIX = ".json";
